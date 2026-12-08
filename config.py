@@ -54,7 +54,37 @@ ORGS = [
     {"name": "FP2030",  "ats": "page_watch", "url": "https://fp2030.org/about/careers-internships/",
      "start": "Opportunities"},
 
+    # --- Added December 2026 -------------------------------------------------
+    {"name": "AIR",               "ats": "greenhouse", "board": "americaninstitutesforresearch"},
+    {"name": "Dimagi",            "ats": "greenhouse", "board": "dimagi"},
+    {"name": "Upstream USA",      "ats": "greenhouse", "board": "upstreamusa"},
+    {"name": "Power to Decide",   "ats": "greenhouse", "board": "powertodecide"},
+    {"name": "GiveDirectly",      "ats": "greenhouse", "board": "givedirectly"},
+    {"name": "Evidence Action",   "ats": "workable",   "board": "554848"},
+    {"name": "NORC",              "ats": "pageup",     "host": "careers.norc.org"},
+    {"name": "ICF",               "ats": "phenom",     "host": "careers.icf.com"},
+    {"name": "PRB",               "ats": "adp",        "cid": "3b058da1-5b89-4866-bbed-359a80d36366"},
+    {"name": "Guttmacher", "ats": "html_links",
+     "url": "https://www.guttmacher.org/about/job-opportunities",
+     "link_pattern": r'href="/about/job-opportunities/[a-z]'},
+    {"name": "J-PAL", "ats": "html_links", "url": "https://www.povertyactionlab.org/careers",
+     "link_pattern": r'href="/careers/[^"]*-job-\d+'},
+    {"name": "IPA", "ats": "html_links", "url": "https://poverty-action.org/current-opportunities",
+     "link_pattern": r'class="link-stnd"'},
+    {"name": "Fraym", "ats": "html_links", "url": "https://fraym.applytojob.com/apply",
+     "link_pattern": r"applytojob\.com/apply/[A-Za-z0-9]{6,}/"},
+    {"name": "EngenderHealth", "ats": "html_links",
+     "url": "https://fs-3701.my.salesforce-sites.com/careers/fRecruit__ApplyJobList?portal=Careers",
+     "link_pattern": r"fRecruit__ApplyJob\?vacancyNo"},
+    {"name": "Vital Strategies", "ats": "html_links",
+     "url": "https://phg.tbe.taleo.net/phg01/ats/careers/v2/searchResults?org=VITASTRA&cws=37",
+     "link_pattern": r'class="viewJobLink"'},
+    {"name": "IHME", "ats": "page_watch", "url": "https://www.healthdata.org/about/careers/job-openings"},
+
     # Not automated yet:
+    # MSH (Workday, blocked like PATH), Westat (BrassRing), UNICEF and WHO
+    # (sites refuse or need a full browser), R4D (blocks automated requests),
+    # Avenir Health, Ibis, DKT (no job list found on their sites).
     # JSI (careers site needs a full browser), MSI (Dayforce), IntraHealth
     # (job board link is broken), Mathematica (site blocks automated requests)
 ]

@@ -19,6 +19,7 @@ import html
 import json
 import re
 import time
+from urllib.parse import urljoin
 
 import requests
 
@@ -30,6 +31,26 @@ PAUSE = 1      # seconds to wait between pages, to be polite to the site
 # Helpers
 # =============================================================================
 
+RETRY_CODES = {202, 429, 500, 502, 503, 504}
+
+
+def fetch(url, method="get", **kwargs):
+    """
+    requests.get/post with patience: if the site is busy (an error code in
+    RETRY_CODES, or an empty reply), wait and try again, up to 3 tries.
+    Raises an error if it still fails, which the main script reports.
+    """
+    kwargs.setdefault("timeout", TIMEOUT)
+    for attempt in range(3):
+        resp = requests.request(method, url, **kwargs)
+        if resp.status_code not in RETRY_CODES and resp.content:
+            resp.raise_for_status()
+            return resp
+        time.sleep(5 * (attempt + 1))   # wait 5, then 10, then 15 seconds
+    resp.raise_for_status()
+    raise RuntimeError(f"empty reply from {url}")
+
+
 def html_to_text(s):
     """Strip HTML tags so keyword matching sees plain text."""
     s = re.sub(r"<(script|style)\b.*?</\1>", " ", s or "", flags=re.S | re.I)
@@ -40,7 +61,7 @@ def html_to_text(s):
 def main_text(url):
     """Fetch a web page and return the text of its main content area,
     skipping menus and footers where possible."""
-    page = requests.get(url, timeout=TIMEOUT).text
+    page = fetch(url, timeout=TIMEOUT).text
     for tag in ("main", "article"):
         m = re.search(rf"<{tag}\b.*?</{tag}>", page, re.S | re.I)
         if m:
@@ -71,7 +92,7 @@ def join_locations(*parts):
 
 def greenhouse(org):
     url = f"https://boards-api.greenhouse.io/v1/boards/{org['board']}/jobs?content=true"
-    jobs = requests.get(url, timeout=TIMEOUT).json()["jobs"]
+    jobs = fetch(url, timeout=TIMEOUT).json()["jobs"]
     return [{
         "id": str(j["id"]),
         "title": j["title"],
@@ -84,7 +105,7 @@ def greenhouse(org):
 
 def ashby(org):
     url = f"https://api.ashbyhq.com/posting-api/job-board/{org['board']}?includeCompensation=true"
-    jobs = requests.get(url, timeout=TIMEOUT).json()["jobs"]
+    jobs = fetch(url, timeout=TIMEOUT).json()["jobs"]
     out = []
     for j in jobs:
         locs = [j.get("location")] + [s.get("location") for s in j.get("secondaryLocations") or []]
@@ -102,7 +123,7 @@ def ashby(org):
 
 
 def lever(org):
-    jobs = requests.get(f"https://api.lever.co/v0/postings/{org['board']}?mode=json",
+    jobs = fetch(f"https://api.lever.co/v0/postings/{org['board']}?mode=json",
                         timeout=TIMEOUT).json()
     out = []
     for j in jobs:
@@ -124,7 +145,7 @@ def lever(org):
 
 def workable(org):
     url = f"https://apply.workable.com/api/v1/widget/accounts/{org['board']}?details=true"
-    jobs = requests.get(url, timeout=TIMEOUT).json()["jobs"]
+    jobs = fetch(url, timeout=TIMEOUT).json()["jobs"]
     out = []
     for j in jobs:
         locs = [", ".join(x for x in (l.get("city"), l.get("country")) if x)
@@ -146,7 +167,7 @@ def jibe(org):
     """Jibe career sites (RTI). Has a JSON API with full descriptions."""
     out, page = [], 1
     while True:
-        data = requests.get(f"https://{org['host']}/api/jobs?page={page}&limit=100",
+        data = fetch(f"https://{org['host']}/api/jobs?page={page}&limit=100",
                             timeout=TIMEOUT).json()
         for item in data["jobs"]:
             j = item["data"]
@@ -179,9 +200,8 @@ def workday(org):
     base = f"https://{org['host']}/wday/cxs/{org['tenant']}/{org['site']}"
     out, offset, total = [], 0, None
     while total is None or offset < total:
-        resp = requests.post(f"{base}/jobs", timeout=TIMEOUT, json={
+        resp = fetch(f"{base}/jobs", "post", timeout=TIMEOUT, json={
             "appliedFacets": {}, "limit": 20, "offset": offset, "searchText": ""})
-        resp.raise_for_status()   # turn an HTTP error (like 429) into a Python error
         data = resp.json()
         if total is None:
             total = data.get("total", 0)   # only the first page reports the total
@@ -205,7 +225,7 @@ def workday(org):
 
 
 def workday_details(base, path):
-    info = requests.get(base + path, timeout=TIMEOUT).json().get("jobPostingInfo", {})
+    info = fetch(base + path, timeout=TIMEOUT).json().get("jobPostingInfo", {})
     return {
         "description": html_to_text(info.get("jobDescription")),
         "location": join_locations(info.get("location"), *(info.get("additionalLocations") or []),
@@ -218,7 +238,7 @@ def icims(org):
     out = []
     for page in range(30):   # safety limit of 30 pages
         url = f"https://{org['host']}/jobs/search?ss=1&in_iframe=1&pr={page}"
-        cards = requests.get(url, timeout=TIMEOUT).text.split('class="iCIMS_JobCardItem"')[1:]
+        cards = fetch(url, timeout=TIMEOUT).text.split('class="iCIMS_JobCardItem"')[1:]
         if not cards:
             break
         for card in cards:
@@ -245,7 +265,7 @@ def icims(org):
                 "description": html_to_text(snippet.group(1)) if snippet else "",
                 "pay_text": "",
                 "details": lambda u=job_url: {
-                    "description": html_to_text(requests.get(
+                    "description": html_to_text(fetch(
                         u + "?in_iframe=1", timeout=TIMEOUT).text)},
             })
         time.sleep(PAUSE)
@@ -262,7 +282,7 @@ def ukg(org):
     }
     out = []
     while True:
-        data = requests.post(f"{base}/JobBoardView/LoadSearchResults", json=body,
+        data = fetch(f"{base}/JobBoardView/LoadSearchResults", "post", json=body,
                              timeout=TIMEOUT).json()
         for j in data["opportunities"]:
             locs = []
@@ -289,7 +309,7 @@ def ukg(org):
 
 
 def ukg_details(url):
-    page = requests.get(url, timeout=TIMEOUT).text
+    page = fetch(url, timeout=TIMEOUT).text
     m = re.search(r"CandidateOpportunityDetail\((\{.*?\})\);", page, re.S)
     if not m:
         return {}
@@ -301,7 +321,7 @@ def ukg_details(url):
 def paylocity(org):
     """Paylocity job boards (Population Council). Job data is embedded in the page."""
     url = f"https://recruiting.paylocity.com/Recruiting/Jobs/All/{org['board']}"
-    page = requests.get(url, timeout=TIMEOUT).text
+    page = fetch(url, timeout=TIMEOUT).text
     data = json.loads(re.search(r"window\.pageData\s*=\s*(\{.*?\});\s*</script>", page, re.S).group(1))
     out = []
     for j in data.get("Jobs") or []:
@@ -327,7 +347,7 @@ def oracle(org):
                f"&expand=requisitionList.secondaryLocations"
                f"&finder=findReqs;siteNumber={org['site']},limit=25,offset={offset},"
                f"sortBy=POSTING_DATES_DESC")
-        result = requests.get(url, timeout=TIMEOUT).json()["items"][0]
+        result = fetch(url, timeout=TIMEOUT).json()["items"][0]
         jobs = result.get("requisitionList") or []
         for j in jobs:
             locs = [j.get("PrimaryLocation")] + [s.get("Name") for s in j.get("secondaryLocations") or []]
@@ -349,7 +369,7 @@ def oracle(org):
 def oracle_details(api, site, job_id):
     url = (f'{api}/recruitingCEJobRequisitionDetails?expand=all&onlyData=true'
            f'&finder=ById;Id="{job_id}",siteNumber={site}')
-    d = requests.get(url, timeout=TIMEOUT).json()["items"][0]
+    d = fetch(url, timeout=TIMEOUT).json()["items"][0]
     text = " ".join(d.get(k) or "" for k in (
         "ExternalDescriptionStr", "ExternalResponsibilitiesStr", "ExternalQualificationsStr"))
     return {"description": html_to_text(text)}
@@ -361,23 +381,33 @@ def oracle_details(api, site, job_id):
 
 def html_links(org):
     """
-    Careers pages that just link to one page per job (Packard). Any link on
-    the page matching org["link_pattern"] counts as a posting.
+    Careers pages that just link to one page per job (Packard, Guttmacher,
+    J-PAL, IPA, and others). Any link whose <a ...> tag matches
+    org["link_pattern"] counts as a posting. The job's own page is read
+    later for the description, and for a "Location:" line if it has one.
     """
-    page = requests.get(org["url"], timeout=TIMEOUT).text
+    page = fetch(org["url"], timeout=TIMEOUT).text
     out, seen = [], set()
-    for href, text in re.findall(r'<a[^>]+href="([^"]+)"[^>]*>(.*?)</a>', page, re.S):
+    for tag, href, text in re.findall(r'(<a[^>]+href="([^"]+)"[^>]*>)(.*?)</a>', page, re.S):
         title = re.split(r"\s+Posted:", html_to_text(text))[0]   # drop "Posted: <date>"
-        if not re.search(org["link_pattern"], href) or href in seen or not title:
+        href = urljoin(org["url"], html.unescape(href))   # make relative links complete
+        if not re.search(org["link_pattern"], tag) or href in seen or not title:
             continue
         seen.add(href)
         out.append({
             "id": href, "title": title, "location": "", "url": href,
             "description": "", "pay_text": "",
-            "details": lambda u=href, strip=org.get("strip", []): {
-                "description": remove_phrases(main_text(u), strip)},
+            "details": lambda u=href, strip=org.get("strip", []): page_details(u, strip),
         })
     return out
+
+
+def page_details(url, strip=()):
+    """Read a job's own web page: its text, plus a location if one is labeled."""
+    text = remove_phrases(main_text(url), strip)
+    loc = re.search(r"\b(?:Location|Duty Station|Based in)s?\s*:\s*(.{3,80}?)"
+                    r"(?:\s{2}|\s[A-Z][a-z]+\s*:|$)", text)
+    return {"description": text, "location": loc.group(1) if loc else ""}
 
 
 def page_watch(org):
@@ -398,10 +428,100 @@ def page_watch(org):
     }]
 
 
+# =============================================================================
+# More job systems (added for the expanded list)
+# =============================================================================
+
+def pageup(org):
+    """PageUp career sites (NORC). Reads the HTML job table, page by page."""
+    out, seen = [], set()
+    for page in range(1, 30):   # safety limit
+        url = f"https://{org['host']}/en-us/listing/?page={page}&page-items=50"
+        rows = re.findall(r"<tr[^>]*>(.*?)</tr>", fetch(url, timeout=TIMEOUT).text, re.S)
+        found = 0
+        for row in rows:
+            link = re.search(r'<a class="job-link" href="([^"]+)">(.*?)</a>', row, re.S)
+            if not link or link.group(1) in seen:
+                continue
+            seen.add(link.group(1))
+            found += 1
+            loc = re.search(r'class="location">(.*?)</span>', row, re.S)
+            job_url = urljoin(url, link.group(1))
+            out.append({
+                "id": link.group(1), "title": html_to_text(link.group(2)),
+                "location": html_to_text(loc.group(1)) if loc else "",
+                "url": job_url, "description": "", "pay_text": "",
+                "details": lambda u=job_url: {"description": main_text(u)},
+            })
+        if not found:
+            break
+        time.sleep(PAUSE)
+    return out
+
+
+def phenom(org):
+    """Phenom career sites (ICF). Job data is embedded in each search page."""
+    out = []
+    for start in range(0, 2000, 10):   # 10 jobs per page
+        page = fetch(f"https://{org['host']}/us/en/search-results?from={start}&s=1",
+                            timeout=TIMEOUT).text
+        i = page.find('"eagerLoadRefineSearch"')
+        if i < 0:
+            break
+        # raw_decode reads one JSON object that starts partway through a longer string
+        data, _ = json.JSONDecoder().raw_decode(page, page.find("{", i))
+        jobs = (data.get("data") or {}).get("jobs") or []
+        for j in jobs:
+            job_url = f"https://{org['host']}/us/en/job/{j['jobId']}"
+            out.append({
+                "id": j["jobId"], "title": j["title"],
+                "location": join_locations(*(j.get("multi_location") or [j.get("location")])),
+                "url": job_url,
+                "description": j.get("descriptionTeaser") or "", "pay_text": "",
+                "details": lambda u=job_url: phenom_details(u),
+            })
+        if not jobs or start + 10 >= data.get("totalHits", 0):
+            break
+        time.sleep(PAUSE)
+    return out
+
+
+def phenom_details(url):
+    m = re.search(r'"description":"((?:[^"\\]|\\.)*)"', fetch(url, timeout=TIMEOUT).text)
+    return {"description": html_to_text(json.loads(f'"{m.group(1)}"')) if m else ""}
+
+
+def adp(org):
+    """ADP Workforce Now career centers (PRB)."""
+    base = "https://workforcenow.adp.com/mascsr/default/careercenter/public/events/staffing/v1"
+    data = fetch(f"{base}/job-requisitions?cid={org['cid']}&lang=en_US&$top=100",
+                        timeout=TIMEOUT).json()
+    out = []
+    for j in data.get("jobRequisitions") or []:
+        locs = []
+        for loc in j.get("requisitionLocations") or []:
+            addr = loc.get("address") or {}
+            state = (addr.get("countrySubdivisionLevel1") or {}).get("codeValue")
+            locs.append(", ".join(x for x in (addr.get("cityName"), state, addr.get("countryCode")) if x))
+            locs.append((loc.get("nameCode") or {}).get("shortName") or "")
+        job_id = j.get("itemID")
+        out.append({
+            "id": job_id, "title": j.get("requisitionTitle", ""),
+            "location": join_locations(*locs),
+            "url": ("https://workforcenow.adp.com/mascsr/default/mdf/recruitment/recruitment.html"
+                    f"?cid={org['cid']}&jobId={job_id}"),
+            "description": "", "pay_text": "",
+            "details": lambda i=job_id: {"description": html_to_text(fetch(
+                f"{base}/job-requisitions/{i}?cid={org['cid']}&lang=en_US",
+                timeout=TIMEOUT).json().get("requisitionDescription"))},
+        })
+    return out
+
+
 # Maps the "ats" name used in config.ORGS to the reader function above.
 READERS = {
     "greenhouse": greenhouse, "ashby": ashby, "lever": lever, "workable": workable,
     "jibe": jibe, "workday": workday, "icims": icims, "ukg": ukg,
     "paylocity": paylocity, "oracle": oracle, "html_links": html_links,
-    "page_watch": page_watch,
+    "page_watch": page_watch, "pageup": pageup, "phenom": phenom, "adp": adp,
 }
