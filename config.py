@@ -8,17 +8,55 @@ A dict is written {"key": value}, like a named list in R.
 # ---------------------------------------------------------------------------
 # Organizations to check
 # ---------------------------------------------------------------------------
-# Each entry says which job-board system the org uses ("ats") and the org's
-# name on that system ("board"). You can find the board name in the URL of
-# the org's careers page, e.g. jobs.ashbyhq.com/idinsight -> "idinsight".
+# Each entry says which job-board system the org uses ("ats") plus the
+# details that system needs to find the org's jobs. The readers for each
+# system are in fetchers.py. To pause an org, put a # in front of its line.
 ORGS = [
+    # Public job-board feeds
     {"name": "GiveWell",           "ats": "greenhouse", "board": "givewell"},
     {"name": "IDinsight",          "ats": "ashby",      "board": "idinsight"},
     {"name": "Coefficient Giving", "ats": "ashby",      "board": "coefficientgiving"},
-    # Coming in step 2 (Workday and custom career sites):
-    # PATH, Jhpiego, JSI, FHI 360, PSI, Pathfinder, IntraHealth, Ipas, MSI,
-    # Population Council, Mathematica, RTI, Abt, Gates Foundation, CIFF,
-    # Hewlett, Packard, UNFPA, FP2030, CHAI
+    {"name": "CIFF",               "ats": "workable",   "board": "ciff"},
+    {"name": "RTI",                "ats": "jibe",       "host": "careers.rti.org"},
+
+    # Workday
+    {"name": "PATH",             "ats": "workday", "host": "path.wd1.myworkdayjobs.com",
+     "tenant": "path", "site": "External"},
+    {"name": "FHI 360",          "ats": "workday", "host": "fhi.wd1.myworkdayjobs.com",
+     "tenant": "fhi", "site": "FHI_360_External_Career_Portal"},
+    {"name": "Ipas",             "ats": "workday", "host": "ipas.wd5.myworkdayjobs.com",
+     "tenant": "ipas", "site": "Ipas"},
+    {"name": "Gates Foundation", "ats": "workday", "host": "gatesfoundation.wd1.myworkdayjobs.com",
+     "tenant": "gatesfoundation", "site": "Gates"},
+
+    # iCIMS
+    {"name": "Jhpiego", "ats": "icims", "host": "jobs-jhpiego.icims.com"},
+    {"name": "PSI",     "ats": "icims", "host": "careers-psi.icims.com"},
+    {"name": "CHAI",    "ats": "icims", "host": "careers-chai.icims.com"},
+
+    # Oracle Recruiting Cloud
+    {"name": "Abt",   "ats": "oracle", "host": "egpy.fa.us2.oraclecloud.com", "site": "JoinAbt"},
+    {"name": "UNFPA", "ats": "oracle", "host": "estm.fa.em2.oraclecloud.com", "site": "CX_2003"},
+
+    # Other job systems
+    {"name": "Pathfinder", "ats": "ukg", "tenant": "PAT1012PATH",
+     "board": "39cd1fd5-010e-4cba-b70e-a30ea3163220"},
+    {"name": "Population Council", "ats": "paylocity",
+     "board": "a3ae206d-912c-4e52-84fe-af37e02f929e"},
+
+    # Plain web pages
+    {"name": "Packard", "ats": "html_links", "url": "https://www.packard.org/about/careers/",
+     "link_pattern": r"packard\.org/job/",
+     # remove standard "about the foundation" text so it doesn't affect scoring
+     "strip": [r"championed reproductive health and rights"]},
+    {"name": "Hewlett", "ats": "page_watch", "url": "https://hewlett.org/careers/",
+     "start": "Open positions", "end": "Get Updates"},
+    {"name": "FP2030",  "ats": "page_watch", "url": "https://fp2030.org/about/careers-internships/",
+     "start": "Opportunities"},
+
+    # Not automated yet:
+    # JSI (careers site needs a full browser), MSI (Dayforce), IntraHealth
+    # (job board link is broken), Mathematica (site blocks automated requests)
 ]
 
 # ---------------------------------------------------------------------------
@@ -41,7 +79,9 @@ ROLE_TERMS = [
 EXCLUDE_TITLE = [
     r"clinical trial", r"clinical research (associate|coordinator)",
     r"regulatory", r"pharmacovigilance", r"\bsales\b", r"account (manager|executive)",
-    r"business development", r"recruit", r"talent acquisition",
+    r"business development", r"recruit", r"talent acquisition", r"trialist",
+    r"investment", r"financ", r"business analyst", r"systems analyst",
+    r"\bIT\b", r"\bHRIS\b", r"oracle", r"grants? and contracts", r"budget",
 ]
 
 # 3. Dropped if the DESCRIPTION contains any of these.
@@ -56,6 +96,14 @@ COLORADO_TERMS = [r"colorado", r"denver", r"boulder", r",\s*CO\b"]
 REMOTE_TERMS = [r"remote", r"virtual", r"anywhere", r"work from home"]
 US_TERMS = [r"united states", r"\bUSA?\b", r"\bU\.S\.", r"north america",
             r"americas", r"global", r"anywhere", r"worldwide"]
+# Some job systems don't mark remote jobs in the location field, so these
+# phrases in the DESCRIPTION also count as remote (if the location is in the US).
+REMOTE_DESCRIPTION_TERMS = [
+    r"(fully|100%|completely) remote", r"remote[- ](eligible|option|friendly|work)",
+    r"work remotely", r"position is remote", r"can be (performed|based) remotely",
+]
+# If a posting has no location at all (some plain web pages), keep it and
+# mark it "location not listed" rather than dropping it.
 
 # 5. Pay floor. Only applied when a salary is listed; postings without pay
 #    info are kept and marked "pay not listed".
@@ -69,7 +117,7 @@ MIN_SALARY = 138_000   # the underscore is just a thousands separator
 TOPIC_TERMS = [   # 2 points each, up to 6
     r"family planning", r"contracept", r"reproductive", r"\bSRHR?\b",
     r"maternal", r"newborn", r"adolescent", r"\bRMNCA?H\b", r"\bMNCH\b",
-    r"abortion", r"fertility", r"\bFP\b",
+    r"abortion", r"fertility (rate|intention|preference)", r"\bFP\b",
 ]
 GLOBAL_HEALTH_TERMS = [   # 1 point each, up to 2
     r"global health", r"public health", r"low- and middle-income", r"\bLMICs?\b",

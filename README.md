@@ -6,7 +6,8 @@ rules in `config.py`, and emails a short digest.
 ## Files
 
 - `config.py`: which orgs to check and what counts as a fit. Edit this one.
-- `job_watch.py`: fetches, screens, scores, and emails.
+- `job_watch.py`: screens, scores, and emails.
+- `fetchers.py`: one reader per job-board system (Workday, iCIMS, Oracle, and others).
 - `seen.json`: postings already reported (created on the first run and updated
   by the workflow after each run).
 - `.github/workflows/job_watch.yml`: the weekday schedule.
@@ -38,6 +39,18 @@ python job_watch.py --dry-run
 
 `--dry-run` prints the digest and writes `digest_preview.html` without sending
 email or updating `seen.json`.
+
+## Coverage
+
+Automated: GiveWell, IDinsight, Coefficient Giving, CIFF, RTI, PATH, FHI 360,
+Ipas, Gates Foundation, Jhpiego, PSI, CHAI, Abt, UNFPA, Pathfinder,
+Population Council, and Packard.
+
+Page watch only (the digest says when the careers page changes): Hewlett, FP2030.
+
+Not automated yet: JSI, MSI, IntraHealth, Mathematica.
+
+If an org can't be reached, the bottom of the digest says so.
 
 ## Tuning
 
