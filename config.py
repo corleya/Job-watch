@@ -112,6 +112,8 @@ EXCLUDE_TITLE = [
     r"business development", r"recruit", r"talent acquisition", r"trialist",
     r"investment", r"financ", r"business analyst", r"systems analyst",
     r"\bIT\b", r"\bHRIS\b", r"oracle", r"grants? and contracts", r"budget",
+    r"data collector", r"interviewer", r"call cent", r"field (staff|supervisor)",
+    r"data entry", r"intern\b", r"internship",
 ]
 
 # 3. Dropped if the DESCRIPTION contains any of these.

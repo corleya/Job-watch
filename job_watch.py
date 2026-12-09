@@ -232,6 +232,14 @@ def main(dry_run=False):
             if reason:
                 screened_out.append(reason)
                 continue
+            # Also skip the extra request if the listed location is clearly
+            # abroad (names a place, no US or remote mention, not Colorado)
+            loc = job["location"]
+            if loc and not re.search(r"\d+ Locations", loc) and not (
+                    matches(config.US_TERMS, loc) or matches(config.REMOTE_TERMS, loc)
+                    or matches(config.COLORADO_TERMS, loc)):
+                screened_out.append("location")
+                continue
             if "details" in job:
                 try:
                     extra = job["details"]()   # fetch the full description now
