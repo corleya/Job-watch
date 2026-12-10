@@ -107,6 +107,7 @@ ROLE_TERMS = [
     r"evaluation", r"measurement", r"analytic", r"analyst", r"data",
     r"learning", r"evidence", r"impact", r"statistic", r"epidemiolog",
     r"insight", r"scientist", r"economist",
+    r"programm?e? officer",   # Program/Programme Officer, incl. "Senior ..."
 ]
 
 # 2. Dropped if the TITLE contains any of these.
