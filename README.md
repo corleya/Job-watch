@@ -42,15 +42,43 @@ email or updating `seen.json`.
 
 ## Coverage
 
-Automated: GiveWell, IDinsight, Coefficient Giving, CIFF, RTI, PATH, FHI 360,
-Ipas, Gates Foundation, Jhpiego, PSI, CHAI, Abt, UNFPA, Pathfinder,
+Automated: GiveWell, IDinsight, Coefficient Giving, CIFF, RTI,
+Jhpiego, PSI, CHAI, Abt, UNFPA, Pathfinder,
 Population Council, and Packard.
 
+Via LinkedIn job alerts: PATH, FHI 360, Ipas, Gates Foundation (and any others you add).
+
 Page watch only (the digest says when the careers page changes): Hewlett, FP2030.
+
+Also automated (added December 2026): AIR, Dimagi, Upstream USA, Power to Decide,
+GiveDirectly, Evidence Action, NORC, ICF, PRB, Guttmacher, J-PAL, IPA, Fraym,
+EngenderHealth, Vital Strategies; page watch for IHME.
 
 Not automated yet: JSI, MSI, IntraHealth, Mathematica.
 
 If an org can't be reached, the bottom of the digest says so.
+
+## LinkedIn job alerts
+
+Workday sites (PATH, FHI 360, Ipas, Gates Foundation) refuse automated
+requests, so those orgs come in through LinkedIn job-alert emails instead.
+The script reads them from a Gmail label each morning.
+
+1. **Create the alerts.** On LinkedIn, go to Jobs and search with the
+   Company filter set to one org (for example PATH) and Location set to
+   United States. Leave the keywords blank or broad: the script screens the
+   results. Turn on "Set alert" and choose daily email. Repeat for each org.
+2. **Label the emails.** In Gmail, create a filter for emails from
+   `jobalerts-noreply@linkedin.com` that applies the label `job-alerts`.
+   (Optionally have it skip the inbox too.)
+3. **Check IMAP.** In Gmail, Settings > See all settings > Forwarding and
+   POP/IMAP, make sure IMAP is enabled.
+
+The script opens the label read-only and never marks, moves, or deletes mail.
+LinkedIn job pages need a login, so these postings are screened on title,
+location, and any pay shown in the email, and usually score lower than
+postings with a full description. To use a different label name, change
+`"label"` in the LinkedIn entry in `config.py`.
 
 ## Tuning
 

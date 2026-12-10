@@ -19,15 +19,16 @@ ORGS = [
     {"name": "CIFF",               "ats": "workable",   "board": "ciff"},
     {"name": "RTI",                "ats": "jibe",       "host": "careers.rti.org"},
 
-    # Workday
-    {"name": "PATH",             "ats": "workday", "host": "path.wd1.myworkdayjobs.com",
-     "tenant": "path", "site": "External"},
-    {"name": "FHI 360",          "ats": "workday", "host": "fhi.wd1.myworkdayjobs.com",
-     "tenant": "fhi", "site": "FHI_360_External_Career_Portal"},
-    {"name": "Ipas",             "ats": "workday", "host": "ipas.wd5.myworkdayjobs.com",
-     "tenant": "ipas", "site": "Ipas"},
-    {"name": "Gates Foundation", "ats": "workday", "host": "gatesfoundation.wd1.myworkdayjobs.com",
-     "tenant": "gatesfoundation", "site": "Gates"},
+    # Workday: paused. Workday refuses automated requests from cloud servers,
+    # so these orgs are covered by LinkedIn job alerts instead (see below).
+    # {"name": "PATH",             "ats": "workday", "host": "path.wd1.myworkdayjobs.com",
+    #  "tenant": "path", "site": "External"},
+    # {"name": "FHI 360",          "ats": "workday", "host": "fhi.wd1.myworkdayjobs.com",
+    #  "tenant": "fhi", "site": "FHI_360_External_Career_Portal"},
+    # {"name": "Ipas",             "ats": "workday", "host": "ipas.wd5.myworkdayjobs.com",
+    #  "tenant": "ipas", "site": "Ipas"},
+    # {"name": "Gates Foundation", "ats": "workday", "host": "gatesfoundation.wd1.myworkdayjobs.com",
+    #  "tenant": "gatesfoundation", "site": "Gates"},
 
     # iCIMS
     {"name": "Jhpiego", "ats": "icims", "host": "jobs-jhpiego.icims.com"},
@@ -53,6 +54,9 @@ ORGS = [
      "start": "Open positions", "end": "Get Updates"},
     {"name": "FP2030",  "ats": "page_watch", "url": "https://fp2030.org/about/careers-internships/",
      "start": "Opportunities"},
+
+    # Job-alert emails: LinkedIn alerts, labeled in Gmail (see README)
+    {"name": "LinkedIn alerts", "ats": "linkedin_email", "label": "job-alerts", "days": 5},
 
     # --- Added December 2026 -------------------------------------------------
     {"name": "AIR",               "ats": "greenhouse", "board": "americaninstitutesforresearch"},
@@ -127,7 +131,11 @@ EXCLUDE_DESCRIPTION = [
 COLORADO_TERMS = [r"colorado", r"denver", r"boulder", r",\s*CO\b"]
 REMOTE_TERMS = [r"remote", r"virtual", r"anywhere", r"work from home"]
 US_TERMS = [r"united states", r"\bUSA?\b", r"\bU\.S\.", r"north america",
-            r"americas", r"global", r"anywhere", r"worldwide"]
+            r"americas", r"global", r"anywhere", r"worldwide",
+            # "City, ST" style US locations, e.g. "Durham, NC" (case-sensitive
+            # state codes would be safer, but all matching ignores case)
+            r",\s*(A[KLRZ]|C[AOT]|D[CE]|FL|GA|HI|I[ADLN]|K[SY]|LA|M[ADEINOST]|N[CDEHJMVY]|"
+            r"O[HKR]|PA|RI|S[CD]|T[NX]|UT|V[AT]|W[AIVY])\b"]
 # Some job systems don't mark remote jobs in the location field, so these
 # phrases in the DESCRIPTION also count as remote (if the location is in the US).
 REMOTE_DESCRIPTION_TERMS = [

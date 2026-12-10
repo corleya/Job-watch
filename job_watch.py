@@ -251,7 +251,9 @@ def main(dry_run=False):
 
             ok, info = screen(job)
             if ok:
-                fits.append({**job, **info, "org": org["name"]})  # merge dicts
+                # merge dicts; for job-alert emails, show the employer named in the email
+                employer = f"{job['company']} (via {org['name']})" if job.get("company") else org["name"]
+                fits.append({**job, **info, "org": employer})
             else:
                 screened_out.append(info)
 

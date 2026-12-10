@@ -518,10 +518,86 @@ def adp(org):
     return out
 
 
+# =============================================================================
+# Job-alert emails (LinkedIn), read from a Gmail label
+# =============================================================================
+
+def linkedin_email(org):
+    """
+    Reads LinkedIn job-alert emails from a Gmail label and turns each job in
+    them into a posting. Uses the same Gmail address and app password as the
+    digest. The mailbox is opened read-only: nothing is marked read, moved or
+    deleted. LinkedIn job pages need a login, so there is no full description;
+    screening uses the title, location and any pay shown in the email.
+    """
+    import email
+    import imaplib
+    import os
+    from datetime import date, timedelta
+
+    since = (date.today() - timedelta(days=org.get("days", 5))).strftime("%d-%b-%Y")
+    out, seen = [], set()
+    with imaplib.IMAP4_SSL("imap.gmail.com") as box:
+        box.login(os.environ["GMAIL_ADDRESS"], os.environ["GMAIL_APP_PASSWORD"])
+        status, _ = box.select(f'"{org["label"]}"', readonly=True)   # Gmail labels act as folders
+        if status != "OK":
+            raise RuntimeError(f'Gmail label "{org["label"]}" not found')
+        _, ids = box.search(None, f'(SINCE {since} FROM "linkedin.com")')
+        for msg_id in ids[0].split():
+            _, parts = box.fetch(msg_id, "(RFC822)")
+            msg = email.message_from_bytes(parts[0][1])
+            for job in parse_linkedin_alert(msg):
+                if job["id"] not in seen:
+                    seen.add(job["id"])
+                    out.append(job)
+    return out
+
+
+def parse_linkedin_alert(msg):
+    """Pull jobs out of one LinkedIn alert email (its HTML part)."""
+    body = ""
+    for part in msg.walk():
+        if part.get_content_type() == "text/html":
+            body = part.get_payload(decode=True).decode(part.get_content_charset() or "utf-8", "replace")
+            break
+    # Every job card links to linkedin.com/.../jobs/view/<job id>. Split the
+    # email at those links; each piece holds one job's title, company, etc.
+    marks = [(m.start(), m.group(1)) for m in re.finditer(r"linkedin\.com/(?:comm/)?jobs/view/(\d+)", body)]
+    jobs, order = {}, []
+    for k, (pos, job_id) in enumerate(marks):
+        if job_id in jobs:
+            continue
+        # the card runs until the next link to a different job
+        end = next((p for p, j in marks[k + 1:] if j != job_id), len(body))
+        start = body.rfind("<a", 0, pos)
+        lines = [html_to_text(x) for x in re.split(r"<br\s*/?>|</(?:p|td|div|a|h\d|span|tr)>", body[start:end])]
+        lines = [x for x in lines if x and not re.fullmatch(
+            r"(Easy Apply|Promoted|Actively recruiting|Apply|View job|See all jobs|"
+            r"\d+ (school )?alum(ni)?.*|\d+ connections?.*|.*applicants?|New)", x, re.I)]
+        if not lines:
+            continue
+        title, rest = lines[0], lines[1:]
+        company, location = "", ""
+        if rest and " · " in rest[0]:               # "Company · Location"
+            company, location = [x.strip() for x in rest[0].split(" · ", 1)]
+        elif rest:
+            company = rest[0]
+            location = rest[1] if len(rest) > 1 and "$" not in rest[1] else ""
+        pay = next((x for x in rest if "$" in x), "")
+        jobs[job_id] = {
+            "id": job_id, "title": title, "company": company, "location": location,
+            "url": f"https://www.linkedin.com/jobs/view/{job_id}/",
+            "description": "", "pay_text": pay,
+        }
+        order.append(job_id)
+    return [jobs[j] for j in order]
+
+
 # Maps the "ats" name used in config.ORGS to the reader function above.
 READERS = {
     "greenhouse": greenhouse, "ashby": ashby, "lever": lever, "workable": workable,
     "jibe": jibe, "workday": workday, "icims": icims, "ukg": ukg,
     "paylocity": paylocity, "oracle": oracle, "html_links": html_links,
     "page_watch": page_watch, "pageup": pageup, "phenom": phenom, "adp": adp,
+    "linkedin_email": linkedin_email,
 }
