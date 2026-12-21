@@ -432,24 +432,24 @@ def page_watch(org):
 # More job systems (added for the expanded list)
 # =============================================================================
 
-def pageup(org):
-    """PageUp career sites (NORC). Reads the HTML job table, page by page."""
+def norc(org):
+    """NORC's careers site (careers.norc.org/jobs/search). Reads the HTML job table, page by page."""
     out, seen = [], set()
-    for page in range(1, 30):   # safety limit
-        url = f"https://{org['host']}/en-us/listing/?page={page}&page-items=50"
-        rows = re.findall(r"<tr[^>]*>(.*?)</tr>", fetch(url, timeout=TIMEOUT).text, re.S)
+    for page in range(1, 40):   # safety limit
+        url = f"https://{org['host']}/jobs/search?page={page}"
+        rows = re.findall(r"<tr[^>]*data-job-url=[^>]*>(.*?)</tr>", fetch(url, timeout=TIMEOUT).text, re.S)
         found = 0
         for row in rows:
-            link = re.search(r'<a class="job-link" href="([^"]+)">(.*?)</a>', row, re.S)
+            link = re.search(r'class="job-search-results-title">\s*<a[^>]*href="([^"]+)"[^>]*>(.*?)</a>', row, re.S)
             if not link or link.group(1) in seen:
                 continue
             seen.add(link.group(1))
             found += 1
-            loc = re.search(r'class="location">(.*?)</span>', row, re.S)
+            locs = re.findall(r'aria-label="Location: [^"]*">(.*?)</li>', row, re.S)
             job_url = urljoin(url, link.group(1))
             out.append({
-                "id": link.group(1), "title": html_to_text(link.group(2)),
-                "location": html_to_text(loc.group(1)) if loc else "",
+                "id": job_url, "title": html_to_text(link.group(2)),
+                "location": join_locations(*[html_to_text(l) for l in locs]),
                 "url": job_url, "description": "", "pay_text": "",
                 "details": lambda u=job_url: {"description": main_text(u)},
             })
@@ -598,6 +598,6 @@ READERS = {
     "greenhouse": greenhouse, "ashby": ashby, "lever": lever, "workable": workable,
     "jibe": jibe, "workday": workday, "icims": icims, "ukg": ukg,
     "paylocity": paylocity, "oracle": oracle, "html_links": html_links,
-    "page_watch": page_watch, "pageup": pageup, "phenom": phenom, "adp": adp,
+    "page_watch": page_watch, "norc": norc, "phenom": phenom, "adp": adp,
     "linkedin_email": linkedin_email,
 }

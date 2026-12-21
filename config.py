@@ -65,12 +65,14 @@ ORGS = [
     {"name": "Power to Decide",   "ats": "greenhouse", "board": "powertodecide"},
     {"name": "GiveDirectly",      "ats": "greenhouse", "board": "givedirectly"},
     {"name": "Evidence Action",   "ats": "workable",   "board": "554848"},
-    {"name": "NORC",              "ats": "pageup",     "host": "careers.norc.org"},
+    {"name": "NORC",              "ats": "norc",       "host": "careers.norc.org"},
     {"name": "ICF",               "ats": "phenom",     "host": "careers.icf.com"},
     {"name": "PRB",               "ats": "adp",        "cid": "3b058da1-5b89-4866-bbed-359a80d36366"},
-    {"name": "Guttmacher", "ats": "html_links",
-     "url": "https://www.guttmacher.org/about/job-opportunities",
-     "link_pattern": r'href="/about/job-opportunities/[a-z]'},
+    # Guttmacher paused (Dec 2026): its site now blocks automated requests (403).
+    # Covered by LinkedIn job alerts instead.
+    # {"name": "Guttmacher", "ats": "html_links",
+    #  "url": "https://www.guttmacher.org/about/job-opportunities",
+    #  "link_pattern": r'href="/about/job-opportunities/[a-z]'},
     {"name": "J-PAL", "ats": "html_links", "url": "https://www.povertyactionlab.org/careers",
      "link_pattern": r'href="/careers/[^"]*-job-\d+'},
     {"name": "IPA", "ats": "html_links", "url": "https://poverty-action.org/current-opportunities",

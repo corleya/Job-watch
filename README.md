@@ -46,12 +46,12 @@ Automated: GiveWell, IDinsight, Coefficient Giving, CIFF, RTI,
 Jhpiego, PSI, CHAI, Abt, UNFPA, Pathfinder,
 Population Council, and Packard.
 
-Via LinkedIn job alerts: PATH, FHI 360, Ipas, Gates Foundation (and any others you add).
+Via LinkedIn job alerts: PATH, FHI 360, Ipas, Gates Foundation, Guttmacher (and any others you add).
 
 Page watch only (the digest says when the careers page changes): Hewlett, FP2030.
 
 Also automated (added December 2026): AIR, Dimagi, Upstream USA, Power to Decide,
-GiveDirectly, Evidence Action, NORC, ICF, PRB, Guttmacher, J-PAL, IPA, Fraym,
+GiveDirectly, Evidence Action, NORC, ICF, PRB, J-PAL, IPA, Fraym,
 EngenderHealth, Vital Strategies; page watch for IHME.
 
 Not automated yet: JSI, MSI, IntraHealth, Mathematica.
